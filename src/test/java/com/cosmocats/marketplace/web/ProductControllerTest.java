@@ -6,6 +6,7 @@ import com.cosmocats.marketplace.domain.CategoryNotFoundException;
 import com.cosmocats.marketplace.domain.DuplicateProductException;
 import com.cosmocats.marketplace.service.ProductService;
 import com.cosmocats.marketplace.web.mapper.ProductMapper;
+import com.cosmocats.marketplace.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +15,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.context.support.WithMockUser;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -39,7 +44,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ProductController.class)
-@Import(ProductMapper.class)
+@Import({ProductMapper.class, SecurityConfig.class})
+@WithMockUser(roles = "ADMIN")
 class ProductControllerTest {
 
     private static final String VALID_BODY = """
@@ -53,6 +59,9 @@ class ProductControllerTest {
 
     @MockitoBean
     private ProductService productService;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     private static Product product(Long id) {
         return new Product(id, "Star Mug", "A mug", new BigDecimal("5.00"), 1L, 10);
@@ -420,5 +429,29 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.type").value(ERROR_BASE + "conflict"))
                 .andExpect(jsonPath("$.detail").value("The request conflicts with existing data."))
                 .andExpect(content().string(not(containsString("fk_order_items_product"))));
+    }
+
+    @Test
+    void accessDeniedFromServiceReturns403ProblemJson() throws Exception {
+        when(productService.findById(1L)).thenThrow(new AccessDeniedException("method denied"));
+
+        mockMvc.perform(get("/api/products/1"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.type").value(ERROR_BASE + "forbidden"))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.instance").value("/api/products/1"))
+                .andExpect(content().string(not(containsString("method denied"))));
+    }
+
+    @Test
+    void missingAuthenticationFromServiceReturns401ProblemJson() throws Exception {
+        when(productService.findById(1L)).thenThrow(new AuthenticationCredentialsNotFoundException("no auth"));
+
+        mockMvc.perform(get("/api/products/1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", "Bearer"))
+                .andExpect(jsonPath("$.type").value(ERROR_BASE + "unauthorized"))
+                .andExpect(content().string(not(containsString("no auth"))));
     }
 }
