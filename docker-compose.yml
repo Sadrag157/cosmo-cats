@@ -11,5 +11,13 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  wiremock:
+    image: wiremock/wiremock:3.9.1
+    container_name: cosmocats-wiremock
+    ports:
+      - "8089:8080"
+    volumes:
+      - ./wiremock:/home/wiremock
+
 volumes:
   pgdata:

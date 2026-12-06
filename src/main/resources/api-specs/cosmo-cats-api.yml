@@ -9,6 +9,9 @@ servers:
 tags:
   - name: Products
     description: CRUD operations for space goods
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
 paths:
   /api/products:
     get:
@@ -48,6 +51,10 @@ paths:
                 $ref: '#/components/schemas/ProductPage'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
     post:
@@ -79,6 +86,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
   /api/products/{id}:
@@ -108,6 +119,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
     put:
@@ -133,6 +148,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -147,9 +166,22 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
   responses:
     BadRequest:
       description: The request is invalid (validation failure, malformed body, or parameter of the wrong type). The categoryId may also refer to a category that does not exist.
@@ -214,6 +246,35 @@ components:
                 status: 409
                 detail: Product with name 'Cosmic Milk' already exists in category 2.
                 instance: /api/products
+    Unauthorized:
+      description: Missing or invalid bearer token or API key.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: Bearer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: https://cosmo-cats.market/errors/unauthorized
+            title: Authentication required
+            status: 401
+            detail: A valid bearer token or API key is required to access this resource.
+            instance: /api/products
+    Forbidden:
+      description: The caller is authenticated but lacks the required role.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: https://cosmo-cats.market/errors/forbidden
+            title: Access denied
+            status: 403
+            detail: You do not have permission to perform this action.
+            instance: /api/products/1
   schemas:
     ProductRequest:
       type: object
