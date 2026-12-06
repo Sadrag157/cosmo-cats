@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "use": "sig",
+      "alg": "RS256",
+      "kid": "cosmo-key-1",
+      "n": "r5qQ6SZ4Md8Kl_r10ZNzYCy8EOBLPtwkKoL6JdrF0Lod6_bMn80At-aOfvujhDkSXS-O18PLcNvvqXriGCY1lKV-l0FVfjj-vQmWJyKfYJb50_Kz8P0Z25MCbJ2KWwhhsRv3-OegaG2AzkwoIHhjPa5pYLeV8uZSjnS03XGeL--pGyCcaK6OqEG8cuBTovcXFjb6qWW-xTm_hQl9s3l3Wo8PcFFXllw09_bUnP1mNsasAMTS2z687AdyWetpXWUaSizjPCiVWqpd3aJCGmzGSZghnRdxZUQBl4olZhpGO3yRlBL9FMnHPy9PyBrDHo1Iw9bBp1caYoMALoVTEua9nw",
+      "e": "AQAB"
+    }
+  ]
+}
