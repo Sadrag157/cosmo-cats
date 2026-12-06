@@ -12,6 +12,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
@@ -27,6 +28,7 @@ public class ProductService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public Product create(Product product) {
         CategoryEntity category = loadCategory(product.categoryId());
         if (productRepository.existsByCategoryIdAndName(product.categoryId(), product.name())) {
@@ -38,6 +40,7 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public List<Product> findPage(int page, int size) {
         return productRepository.findAll(PageRequest.of(page, size, Sort.by("id"))).stream()
                 .map(ProductEntity::toDomain)
@@ -45,16 +48,19 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public long count() {
         return productRepository.count();
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public Product findById(Long id) {
         return loadProduct(id).toDomain();
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public Product update(Long id, Product product) {
         ProductEntity entity = loadProduct(id);
         CategoryEntity category = loadCategory(product.categoryId());
@@ -66,6 +72,7 @@ public class ProductService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void delete(Long id) {
         if (!productRepository.existsById(id)) {
             throw new ProductNotFoundException(id);

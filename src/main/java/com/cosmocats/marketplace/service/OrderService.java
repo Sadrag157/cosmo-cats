@@ -15,6 +15,7 @@ import org.hibernate.Session;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,7 @@ public class OrderService {
     }
 
     @Transactional
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public Order placeOrder(String customerEmail, Map<Long, Integer> quantitiesByProductId) {
         if (quantitiesByProductId.isEmpty()) {
             throw new IllegalArgumentException("An order must contain at least one item");
@@ -54,6 +56,7 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public Order findById(Long id) {
         return orderRepository.findById(id)
                 .orElseThrow(() -> new OrderNotFoundException("id " + id))
@@ -61,6 +64,7 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public Order findByOrderNumber(String orderNumber) {
         OrderEntity order = entityManager.unwrap(Session.class)
                 .bySimpleNaturalId(OrderEntity.class)
@@ -72,6 +76,7 @@ public class OrderService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public Order updateStatus(Long id, OrderStatus status) {
         OrderEntity order = orderRepository.findById(id)
                 .orElseThrow(() -> new OrderNotFoundException("id " + id));
@@ -80,6 +85,7 @@ public class OrderService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public void delete(Long id) {
         if (!orderRepository.existsById(id)) {
             throw new OrderNotFoundException("id " + id);
@@ -88,6 +94,7 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('ADMIN')")
     public List<ProductSales> findBestSellingProducts(int limit) {
         return orderItemRepository.findBestSellingProducts(OrderStatus.CANCELLED, PageRequest.of(0, limit)).stream()
                 .map(view -> new ProductSales(view.getProductId(), view.getProductName(), view.getTotalQuantity()))
